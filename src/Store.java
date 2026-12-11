@@ -24,6 +24,8 @@ final class Store implements AutoCloseable {
       "CREATE TABLE IF NOT EXISTS processed(id INTEGER PRIMARY KEY)",
       "CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY,chat INTEGER NOT NULL,payload TEXT NOT NULL,sent INTEGER NOT NULL DEFAULT 0)"
     )) exec(sql);
+    if(rows("PRAGMA table_info(products)").stream().noneMatch(r->"active".equals(r.get("name"))))
+      exec("ALTER TABLE products ADD COLUMN active INTEGER NOT NULL DEFAULT 1");
     for(var cashier:Map.of("nastya","Настя","vlada","Влада","alena","Алена","daniil","Даниил").entrySet())
       exec("INSERT OR IGNORE INTO cashiers(id,name) VALUES(?,?)",cashier.getKey(),cashier.getValue());
   }
@@ -56,7 +58,7 @@ final class Store implements AutoCloseable {
   long open(long actor,String name)throws Exception{
     require(shift()==null,"Смена уже открыта. Сначала закройте текущую.");
     exec("INSERT INTO shifts(owner,name,opened) VALUES(?,?,?)",actor,name,now());long id=scalar("SELECT last_insert_rowid()");
-    exec("INSERT INTO counts(shift,product,opening) SELECT ?,product,qty FROM stock",id);return id;
+    exec("INSERT INTO counts(shift,product,opening) SELECT ?,s.product,s.qty FROM stock s JOIN products p ON p.id=s.product WHERE p.active=1 OR s.qty>0",id);return id;
   }
   void move(long sid,long actor,String product,String kind,int delta,long price,String comment)throws Exception{
     require(stock(product)+delta>=0,"Недостаточно товара. Доступно: "+stock(product));
@@ -68,12 +70,34 @@ final class Store implements AutoCloseable {
   void sale(long actor,String id,int q)throws Exception{qty(Integer.toString(q));var p=product(id);require(p.get("price")!=null,"Администратор ещё не указал цену.");move(ownShift(actor),actor,id,"sale",-q,n(p.get("price")),"");}
   void writeoff(long actor,String id,int q,String reason)throws Exception{qty(Integer.toString(q));require(!reason.isBlank(),"Нужна причина списания.");product(id);move(ownShift(actor),actor,id,"writeoff",-q,0,reason);}
   void cut(long actor,String id,int q)throws Exception{
-    qty(Integer.toString(q));
-    long sid=ownShift(actor);var child=one("SELECT * FROM products WHERE parent=?",id);
-    require(child!=null,"Для товара не настроены кусочки.");int pieces=(int)n(child.get("pieces"));require(pieces>=2,"Не настроено число кусочков.");
-    require(stock(id)>=q,"Недостаточно целых пирогов.");
-    move(sid,actor,id,"cut",-q,0,"Нарезка: "+pieces+" кусочков из пирога");
-    move(sid,actor,child.get("id").toString(),"cut",Math.multiplyExact(q,pieces),0,"Из "+id);
+    var targets=cutTargets(id);require(targets.size()==1,"Выберите результат нарезки: половины или четверти.");
+    cut(actor,id,targets.getFirst().get("id").toString(),q);
+  }
+  static int denominator(Map<String,Object> p){return p.get("kind").equals("whole")?1:(int)n(p.get("pieces"));}
+  List<Map<String,Object>> cutTargets(String source)throws Exception{
+    var p=product(source);if(p.get("kind").equals("small"))return List.of();
+    String parent=p.get("kind").equals("whole")?source:p.get("parent").toString();int denominator=denominator(p);
+    return rows("SELECT * FROM products WHERE parent=? AND active=1 AND pieces>? AND pieces % ?=0 ORDER BY pieces",parent,denominator,denominator);
+  }
+  int cutFactor(String source,String target)throws Exception{
+    var targets=cutTargets(source);var chosen=targets.stream().filter(p->p.get("id").equals(target)).findFirst();require(chosen.isPresent(),"Так разрезать товар нельзя.");
+    return denominator(chosen.get())/denominator(product(source));
+  }
+  void cut(long actor,String source,String target,int q)throws Exception{
+    qty(Integer.toString(q));long sid=ownShift(actor);int factor=cutFactor(source,target);
+    require(stock(source)>=q,"Недостаточно товара для нарезки.");
+    int total=Math.multiplyExact(q,factor);require(stock(target)+total<=1_000_000,"Превышен допустимый остаток.");
+    move(sid,actor,source,"cut",-q,0,"В "+target+", по "+factor+" из каждой позиции");
+    move(sid,actor,target,"cut",total,0,"Из "+source);
+  }
+  void syncHalfPrices()throws Exception{
+    exec("UPDATE products AS h SET price=(SELECT q.price*2 FROM products q WHERE q.parent=h.parent AND q.pieces=4 AND q.active=1) WHERE h.kind='piece' AND h.pieces=2 AND h.active=1 AND EXISTS(SELECT 1 FROM products q WHERE q.parent=h.parent AND q.pieces=4 AND q.active=1)");
+  }
+  void setPrice(String id,long price)throws Exception{
+    var p=product(id);require(price>0&&price<=100_000_000,"Некорректная цена.");
+    require(!(p.get("kind").equals("piece")&&n(p.get("pieces"))==2&&scalar("SELECT COUNT(*) FROM products WHERE parent=? AND pieces=4 AND active=1",p.get("parent"))>0),"Половина стоит как две четверти. Измените цену четверти этого пирога.");
+    require(!(n(p.get("pieces"))==4&&price>50_000_000),"Цена половины превысит допустимый предел.");
+    exec("UPDATE products SET price=? WHERE id=?",price,id);syncHalfPrices();
   }
   void send(long actor,String id,int q)throws Exception{qty(Integer.toString(q));product(id);exec("INSERT INTO deliveries(product,qty,sender,created) VALUES(?,?,?,?)",id,q,actor,now());}
   void accept(long actor,long id)throws Exception{
@@ -81,7 +105,7 @@ final class Store implements AutoCloseable {
     move(sid,actor,d.get("product").toString(),"receipt",(int)n(d.get("qty")),0,"Поставка №"+id);
     exec("UPDATE deliveries SET accepted_shift=? WHERE id=?",sid,id);
   }
-  List<Map<String,Object>> inventory()throws Exception{return rows("SELECT p.*,s.qty FROM products p JOIN stock s ON s.product=p.id ORDER BY p.name,p.kind");}
+  List<Map<String,Object>> inventory()throws Exception{return rows("SELECT p.*,s.qty FROM products p JOIN stock s ON s.product=p.id WHERE p.active=1 OR s.qty>0 OR EXISTS(SELECT 1 FROM counts c JOIN shifts sh ON sh.id=c.shift WHERE c.product=p.id AND sh.closed IS NULL) ORDER BY p.name,p.kind,p.pieces");}
   void close(long actor,Map<String,Object> actual,String reason)throws Exception{
     long sid=ownShift(actor);var inv=inventory();require(actual.size()==inv.size(),"Список товаров изменился. Начните закрытие заново.");
     boolean diff=false;for(var p:inv){String id=p.get("id").toString();require(actual.containsKey(id),"Пересчитайте все товары.");long a=n(actual.get(id));require(a>=0&&a<=1000000,"Некорректный остаток.");if(a!=n(p.get("qty")))diff=true;}
@@ -96,7 +120,7 @@ final class Store implements AutoCloseable {
   String report(long sid)throws Exception{
     var s=one("SELECT * FROM shifts WHERE id=?",sid);require(s!=null,"Смена не найдена.");var b=new StringBuilder("Смена №"+sid+" · "+s.get("name")+"\nОткрыта: "+s.get("opened")+"\nЗакрыта: "+Objects.toString(s.get("closed"),"ещё открыта")+"\n");
     b.append("Выручка: ").append(rub(scalar("SELECT COALESCE(SUM(-delta*price),0) FROM moves WHERE shift=? AND kind='sale'",sid))).append("\n");
-    for(var p:rows("SELECT c.*,p.name,p.kind FROM counts c JOIN products p ON p.id=c.product WHERE shift=? ORDER BY p.name,p.kind",sid)){
+    for(var p:rows("SELECT c.*,p.name,p.kind,p.pieces FROM counts c JOIN products p ON p.id=c.product WHERE shift=? ORDER BY p.name,p.kind,p.pieces",sid)){
       String id=p.get("product").toString();b.append("\n").append(label(p)).append(": начало ").append(p.get("opening"));
       for(var m:rows("SELECT kind,SUM(delta) AS qty FROM moves WHERE shift=? AND product=? GROUP BY kind",sid,id))b.append("; ").append(kind(m.get("kind").toString())).append(" ").append(m.get("qty"));
       b.append("; расчёт ").append(p.get("expected")==null?stock(id):p.get("expected"));
@@ -106,19 +130,22 @@ final class Store implements AutoCloseable {
     if(s.get("comment")!=null)b.append("\nКомментарий: ").append(s.get("comment"));return b.toString();
   }
   static String kind(String k){return switch(k){case "sale"->"продажи";case "receipt"->"приход";case "cut"->"нарезка";case "writeoff"->"списание";case "adjust"->"корректировка";default->k;};}
-  static String label(Map<String,Object> p){return p.get("name")+switch(p.get("kind").toString()){case "whole"->" · целый";case "piece"->" · кусочек";default->" · штука";};}
+  static String label(Map<String,Object> p){return p.get("name")+switch(p.get("kind").toString()){case "whole"->" · целый";case "piece"->switch((int)n(p.get("pieces"))){case 2->" · половина";case 4->" · четверть";default->" · 1/"+p.get("pieces");};default->" · штука";};}
   @SuppressWarnings("unchecked") void catalog(Path path)throws Exception{
-    var list=(List<Object>)Json.parse(Files.readString(path));var ids=new HashSet<String>();
+    var list=(List<Object>)Json.parse(Files.readString(path));require(!list.isEmpty(),"Каталог не должен быть пустым.");var ids=new HashSet<String>();
     for(Object o:list){var p=(Map<String,Object>)o;String id=p.get("id").toString(),name=p.get("name").toString(),kind=p.get("kind").toString();
       require(id.matches("[a-z0-9_-]{1,30}")&&ids.add(id),"Неверный или повторный id: "+id);require(!name.isBlank()&&name.length()<=80,"Название: 1–80 символов.");require(Set.of("whole","piece","small").contains(kind),"Неизвестный вид товара.");
       String parent=(String)p.get("parent");int pieces=(int)n(p.get("pieces"));
-      if(kind.equals("piece")){require(parent!=null&&!parent.equals(id)&&pieces>=2&&pieces<=100,"У кусочка нужны parent и pieces (2–100).");var par=product(parent);require(par.get("kind").equals("whole"),"Родитель кусочка должен быть целым пирогом.");require(scalar("SELECT COUNT(*) FROM products WHERE parent=? AND id<>?",parent,id)==0,"У пирога уже есть вид кусочков.");}
+      if(kind.equals("piece")){require(parent!=null&&!parent.equals(id)&&pieces>=2&&pieces<=100,"У части нужны parent и pieces (2–100).");require(ids.contains(parent),"Целый пирог должен идти раньше частей в каталоге.");var par=product(parent);require(par.get("kind").equals("whole"),"Родитель части должен быть целым пирогом.");}
       else require(parent==null,"parent допустим только у кусочка.");
       var old=one("SELECT * FROM products WHERE id=?",id);if(old!=null)require(old.get("kind").equals(kind)&&Objects.equals(old.get("parent"),parent)&&n(old.get("pieces"))==pieces,"После создания нельзя менять тип/нарезку товара: создайте новый id.");
       Long price=p.get("price")==null?null:money(p.get("price").toString());
-      exec("INSERT INTO products(id,name,kind,price,parent,pieces) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,price=excluded.price",id,name,kind,price,parent,pieces);
+      exec("INSERT INTO products(id,name,kind,price,parent,pieces) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,price=excluded.price,active=1",id,name,kind,price,parent,pieces);
       exec("INSERT OR IGNORE INTO stock(product,qty) VALUES(?,0)",id);
     }
+    for(var p:rows("SELECT id FROM products"))if(!ids.contains(p.get("id").toString()))exec("UPDATE products SET active=0 WHERE id=?",p.get("id"));
+    require(scalar("SELECT COUNT(*) FROM (SELECT parent,pieces FROM products WHERE kind='piece' AND active=1 GROUP BY parent,pieces HAVING COUNT(*)>1)")==0,"Повторная позиция нарезки для одного пирога.");
+    syncHalfPrices();
   }
   @Override public void close()throws SQLException{db.close();}
 }
