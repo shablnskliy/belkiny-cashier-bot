@@ -1,0 +1,148 @@
+[
+  {
+    "id": "kurnik",
+    "name": "Курник с картофелем",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "kurnik_piece",
+    "name": "Курник с картофелем",
+    "kind": "piece",
+    "parent": "kurnik",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "kurnik_cabbage",
+    "name": "Курник с капустой и грибами",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "kurnik_cabbage_piece",
+    "name": "Курник с капустой и грибами",
+    "kind": "piece",
+    "parent": "kurnik_cabbage",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "french",
+    "name": "Мясо по-французски",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "french_piece",
+    "name": "Мясо по-французски",
+    "kind": "piece",
+    "parent": "french",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "hawaii",
+    "name": "Гавайский",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "hawaii_piece",
+    "name": "Гавайский",
+    "kind": "piece",
+    "parent": "hawaii",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "fish_spinach",
+    "name": "Сливочный рыбник со шпинатом",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "fish_spinach_piece",
+    "name": "Сливочный рыбник со шпинатом",
+    "kind": "piece",
+    "parent": "fish_spinach",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "cheeseburger",
+    "name": "Чизбургер",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "cheeseburger_piece",
+    "name": "Чизбургер",
+    "kind": "piece",
+    "parent": "cheeseburger",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "pizza",
+    "name": "Домашняя пицца",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "pizza_piece",
+    "name": "Домашняя пицца",
+    "kind": "piece",
+    "parent": "pizza",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "fish_potato",
+    "name": "Рыбный с картофелем",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "fish_potato_piece",
+    "name": "Рыбный с картофелем",
+    "kind": "piece",
+    "parent": "fish_potato",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "lingonberry",
+    "name": "Брусничный",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "lingonberry_piece",
+    "name": "Брусничный",
+    "kind": "piece",
+    "parent": "lingonberry",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "bird_cherry",
+    "name": "Черёмуха",
+    "kind": "whole",
+    "price": null
+  },
+  {
+    "id": "bird_cherry_piece",
+    "name": "Черёмуха",
+    "kind": "piece",
+    "parent": "bird_cherry",
+    "pieces": 8,
+    "price": null
+  },
+  {
+    "id": "bun_example",
+    "name": "Булочка (пример — заменить)",
+    "kind": "small",
+    "price": null
+  }
+]
