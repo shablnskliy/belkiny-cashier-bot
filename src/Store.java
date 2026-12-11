@@ -19,9 +19,13 @@ final class Store implements AutoCloseable {
       "CREATE TABLE IF NOT EXISTS moves(id INTEGER PRIMARY KEY,shift INTEGER REFERENCES shifts(id),actor INTEGER NOT NULL,product TEXT REFERENCES products(id),kind TEXT NOT NULL,delta INTEGER NOT NULL,price INTEGER NOT NULL DEFAULT 0,comment TEXT NOT NULL,created TEXT NOT NULL)",
       "CREATE TABLE IF NOT EXISTS deliveries(id INTEGER PRIMARY KEY,product TEXT REFERENCES products(id),qty INTEGER NOT NULL CHECK(qty>0),sender INTEGER NOT NULL,created TEXT NOT NULL,accepted_shift INTEGER REFERENCES shifts(id))",
       "CREATE TABLE IF NOT EXISTS sessions(actor INTEGER PRIMARY KEY,value TEXT NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS cashiers(id TEXT PRIMARY KEY,name TEXT NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS cashier_sessions(actor INTEGER PRIMARY KEY,cashier TEXT NOT NULL REFERENCES cashiers(id))",
       "CREATE TABLE IF NOT EXISTS processed(id INTEGER PRIMARY KEY)",
       "CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY,chat INTEGER NOT NULL,payload TEXT NOT NULL,sent INTEGER NOT NULL DEFAULT 0)"
     )) exec(sql);
+    for(var cashier:Map.of("nastya","Настя","vlada","Влада","alena","Алена","daniil","Даниил").entrySet())
+      exec("INSERT OR IGNORE INTO cashiers(id,name) VALUES(?,?)",cashier.getKey(),cashier.getValue());
   }
   interface Work<T>{T run() throws Exception;}
   synchronized <T>T tx(Work<T> work) throws Exception {

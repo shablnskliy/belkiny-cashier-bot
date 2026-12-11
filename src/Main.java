@@ -26,14 +26,14 @@ public final class Main {
     Path config=Path.of(args.length==0?"config.properties":args[0]);var p=new Properties();if(Files.exists(config))try(var reader=Files.newBufferedReader(config)){p.load(reader);}
     String token=System.getenv().getOrDefault("BOT_TOKEN",p.getProperty("bot.token","")).trim();
     if(!token.matches("[0-9]+:[A-Za-z0-9_-]+")){System.err.println("Укажите bot.token в config.properties (см. README.md).");System.exit(1);}
-    var admins=ids(p.getProperty("admin.ids",""));if(admins.isEmpty())System.err.println("admin.ids пуст: доступна только команда /id. Получите ID, заполните настройки и перезапустите бота.");
+    var admins=ids(p.getProperty("admin.ids",""));
     Files.createDirectories(Path.of("data"));
     // OS lock prevents two pollers racing over the same database.
     try(var channel=FileChannel.open(Path.of("data/bot.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);var lock=channel.tryLock()){
       if(lock==null)throw new IllegalStateException("Бот уже запущен.");
       try(var s=new Store("data/cashier.sqlite")){
         Path catalog=Path.of(p.getProperty("catalog.file","products.json"));if(s.scalar("SELECT COUNT(*) FROM products")==0)s.tx(()->{s.catalog(catalog);return null;});
-        var bot=new Bot(s,admins,ids(p.getProperty("cashier.ids","")),catalog);var main=new Main(token);
+        var bot=new Bot(s,admins,catalog);var main=new Main(token);
         main.api("getMe",Map.of());main.api("deleteWebhook",Map.of("drop_pending_updates",false));
         System.out.println("Белкины пироги: бот запущен. Для остановки Ctrl+C.");
         while(!Thread.currentThread().isInterrupted()){
