@@ -21,6 +21,7 @@ final class Store implements AutoCloseable {
       "CREATE TABLE IF NOT EXISTS sessions(actor INTEGER PRIMARY KEY,value TEXT NOT NULL)",
       "CREATE TABLE IF NOT EXISTS cashiers(id TEXT PRIMARY KEY,name TEXT NOT NULL)",
       "CREATE TABLE IF NOT EXISTS cashier_sessions(actor INTEGER PRIMARY KEY,cashier TEXT NOT NULL REFERENCES cashiers(id))",
+      "CREATE TABLE IF NOT EXISTS product_changes(id INTEGER PRIMARY KEY,actor INTEGER NOT NULL,cashier TEXT,action TEXT NOT NULL,product TEXT NOT NULL,old_value TEXT,new_value TEXT,created TEXT NOT NULL)",
       "CREATE TABLE IF NOT EXISTS processed(id INTEGER PRIMARY KEY)",
       "CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY,chat INTEGER NOT NULL,payload TEXT NOT NULL,sent INTEGER NOT NULL DEFAULT 0)"
     )) exec(sql);
@@ -67,7 +68,7 @@ final class Store implements AutoCloseable {
     exec("UPDATE stock SET qty=qty+? WHERE product=?",delta,product);
     exec("INSERT INTO moves(shift,actor,product,kind,delta,price,comment,created) VALUES(?,?,?,?,?,?,?,?)",sid,actor,product,kind,delta,price,comment,now());
   }
-  void sale(long actor,String id,int q)throws Exception{qty(Integer.toString(q));var p=product(id);require(p.get("price")!=null,"Администратор ещё не указал цену.");move(ownShift(actor),actor,id,"sale",-q,n(p.get("price")),"");}
+  void sale(long actor,String id,int q)throws Exception{qty(Integer.toString(q));var p=product(id);require(n(p.get("active"))==1,"Позиция удалена из ассортимента.");require(p.get("price")!=null,"Администратор ещё не указал цену.");move(ownShift(actor),actor,id,"sale",-q,n(p.get("price")),"");}
   void writeoff(long actor,String id,int q,String reason)throws Exception{qty(Integer.toString(q));require(!reason.isBlank(),"Нужна причина списания.");product(id);move(ownShift(actor),actor,id,"writeoff",-q,0,reason);}
   void cut(long actor,String id,int q)throws Exception{
     var targets=cutTargets(id);require(targets.size()==1,"Выберите результат нарезки: половины или четверти.");
@@ -75,7 +76,7 @@ final class Store implements AutoCloseable {
   }
   static int denominator(Map<String,Object> p){return p.get("kind").equals("whole")?1:(int)n(p.get("pieces"));}
   List<Map<String,Object>> cutTargets(String source)throws Exception{
-    var p=product(source);if(p.get("kind").equals("small"))return List.of();
+    var p=product(source);if(n(p.get("active"))!=1||p.get("kind").equals("small"))return List.of();
     String parent=p.get("kind").equals("whole")?source:p.get("parent").toString();int denominator=denominator(p);
     return rows("SELECT * FROM products WHERE parent=? AND active=1 AND pieces>? AND pieces % ?=0 ORDER BY pieces",parent,denominator,denominator);
   }
@@ -94,12 +95,48 @@ final class Store implements AutoCloseable {
     exec("UPDATE products AS h SET price=(SELECT q.price*2 FROM products q WHERE q.parent=h.parent AND q.pieces=4 AND q.active=1) WHERE h.kind='piece' AND h.pieces=2 AND h.active=1 AND EXISTS(SELECT 1 FROM products q WHERE q.parent=h.parent AND q.pieces=4 AND q.active=1)");
   }
   void setPrice(String id,long price)throws Exception{
-    var p=product(id);require(price>0&&price<=100_000_000,"Некорректная цена.");
+    var p=product(id);require(n(p.get("active"))==1,"Позиция удалена из ассортимента.");require(price>0&&price<=100_000_000,"Некорректная цена.");
     require(!(p.get("kind").equals("piece")&&n(p.get("pieces"))==2&&scalar("SELECT COUNT(*) FROM products WHERE parent=? AND pieces=4 AND active=1",p.get("parent"))>0),"Половина стоит как две четверти. Измените цену четверти этого пирога.");
     require(!(n(p.get("pieces"))==4&&price>50_000_000),"Цена половины превысит допустимый предел.");
     exec("UPDATE products SET price=? WHERE id=?",price,id);syncHalfPrices();
   }
-  void send(long actor,String id,int q)throws Exception{qty(Integer.toString(q));product(id);exec("INSERT INTO deliveries(product,qty,sender,created) VALUES(?,?,?,?)",id,q,actor,now());}
+  List<Map<String,Object>> activeProducts()throws Exception{return rows("SELECT p.*,s.qty FROM products p JOIN stock s ON s.product=p.id WHERE p.active=1 ORDER BY p.name,p.kind,p.pieces");}
+  List<Map<String,Object>> family(String id)throws Exception{
+    var p=product(id);String root=p.get("parent")==null?id:p.get("parent").toString();
+    return rows("SELECT p.*,s.qty FROM products p JOIN stock s ON s.product=p.id WHERE p.id=? OR p.parent=? ORDER BY p.kind,p.pieces",root,root);
+  }
+  void audit(long actor,String action,String id,Object before,Object after)throws Exception{
+    var cashier=one("SELECT c.name FROM cashier_sessions a JOIN cashiers c ON c.id=a.cashier WHERE a.actor=?",actor);
+    exec("INSERT INTO product_changes(actor,cashier,action,product,old_value,new_value,created) VALUES(?,?,?,?,?,?,?)",actor,cashier==null?null:cashier.get("name"),action,id,Json.stringify(before),Json.stringify(after),now());
+  }
+  void changePrice(long actor,String id,long price)throws Exception{var before=family(id);setPrice(id,price);audit(actor,"price",id,before,family(id));}
+  void catalogEditable()throws Exception{
+    for(var r:rows("SELECT value FROM sessions")){
+      var state=(Map<?,?>)Json.parse(r.get("value").toString());Object step=state.get("step");
+      require(!"count".equals(step)&&!"close_reason".equals(step)&&!("confirm".equals(step)&&"close".equals(state.get("action"))),"Сейчас идёт пересчёт при закрытии смены. Завершите его или нажмите «Отмена» у кассира.");
+    }
+  }
+  static String normalizedName(String name){return name.strip().replaceAll("\\s+"," ").toLowerCase(Locale.ROOT).replace('ё','е');}
+  void checkNewName(String name)throws Exception{
+    require(!name.isBlank()&&name.length()<=80&&name.codePoints().noneMatch(Character::isISOControl),"Название: от 1 до 80 символов, без переводов строк.");
+    for(var p:activeProducts())require(!normalizedName(p.get("name").toString()).equals(normalizedName(name)),"Такое название уже есть в ассортименте. Измените цену существующей позиции.");
+  }
+  void addProduct(long actor,String id,String name,String kind,long price,Long quarter)throws Exception{
+    catalogEditable();checkNewName(name);require(id.matches("[a-z0-9_-]{1,22}")&&one("SELECT id FROM products WHERE id=?",id)==null,"Не удалось создать позицию. Начните добавление заново.");
+    require(Set.of("whole","small").contains(kind),"Выберите пирог или мелкую выпечку.");require(price>0&&price<=100_000_000,"Некорректная цена.");require(quarter==null||quarter>0&&quarter<=50_000_000,"Некорректная цена четверти.");
+    exec("INSERT INTO products(id,name,kind,price,active) VALUES(?,?,?,?,1)",id,name.strip(),kind,price);exec("INSERT INTO stock(product,qty) VALUES(?,0)",id);
+    if(kind.equals("whole"))for(int parts:List.of(2,4)){
+      String partId=id+(parts==2?"_half":"_quarter");Long partPrice=quarter==null?null:quarter*(parts==2?2:1);
+      exec("INSERT INTO products(id,name,kind,price,parent,pieces,active) VALUES(?,?,'piece',?,?,?,1)",partId,name.strip(),partPrice,id,parts);exec("INSERT INTO stock(product,qty) VALUES(?,0)",partId);
+    }
+    audit(actor,"add",id,null,family(id));
+  }
+  void archiveProduct(long actor,String id)throws Exception{
+    catalogEditable();var p=product(id);require(n(p.get("active"))==1,"Позиция уже удалена.");require(!p.get("kind").equals("piece"),"Удаляйте пирог целиком: целый, половина и четверть вместе.");
+    var before=family(id);for(var member:before)require(scalar("SELECT COUNT(*) FROM deliveries WHERE product=? AND accepted_shift IS NULL",member.get("id"))==0,"Для этой позиции есть непринятая поставка. Сначала примите её.");
+    exec("UPDATE products SET active=0 WHERE id=? OR parent=?",id,id);audit(actor,"archive",id,before,family(id));
+  }
+  void send(long actor,String id,int q)throws Exception{qty(Integer.toString(q));require(n(product(id).get("active"))==1,"Позиция удалена из ассортимента.");exec("INSERT INTO deliveries(product,qty,sender,created) VALUES(?,?,?,?)",id,q,actor,now());}
   void accept(long actor,long id)throws Exception{
     long sid=ownShift(actor);var d=one("SELECT * FROM deliveries WHERE id=? AND accepted_shift IS NULL",id);require(d!=null,"Поставка уже принята или не найдена.");
     move(sid,actor,d.get("product").toString(),"receipt",(int)n(d.get("qty")),0,"Поставка №"+id);
