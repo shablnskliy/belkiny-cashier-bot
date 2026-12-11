@@ -1,0 +1,102 @@
+# Запуск на Linux-сервере
+
+Для Ubuntu 24.04 / Debian с пакетами OpenJDK 21 и systemd. На Windows используйте `start.cmd`. Бот использует исходящие соединения к Telegram: домен, HTTPS-сертификат и открытие входящего порта не нужны.
+
+## 1. Установить Java и скачать проект
+
+```bash
+sudo apt update
+sudo apt install -y openjdk-21-jdk git nano
+git clone https://github.com/shablnskliy/belkiny-cashier-bot.git
+cd belkiny-cashier-bot
+bash build.sh
+```
+
+Репозиторий приватный. При запросе GitHub введите свой логин, вместо пароля — персональный токен с доступом на чтение этого репозитория. Токен не вставляйте в URL или команды. Можно также клонировать по SSH, если на сервере уже настроен SSH-ключ GitHub.
+
+`build.sh` компилирует Java с `--release 21`, запускает 44 проверки и создаёт `build/cashier-bot-server.jar`. Библиотеки уже находятся в `lib/`: Maven и загрузка зависимостей при сборке не нужны. Скрипты запускайте через `bash`, поэтому `chmod +x` не требуется.
+
+## 2. Настроить бота
+
+```bash
+(umask 077; cp -n config.example.properties config.properties)
+nano config.properties
+```
+
+Заполните:
+
+```properties
+bot.token=ВАШ_ТОКЕН_ОТ_BOTFATHER
+admin.ids=ВАШ_TELEGRAM_ID
+cashier.ids=ID_КАССИРА
+catalog.file=products.json
+```
+
+Несколько ID указываются через запятую. Если свой ID ещё неизвестен, временно оставьте оба списка пустыми, запустите `bash start.sh`, напишите боту `/id`, остановите Ctrl+C, внесите ID и запустите заново. При пустых списках пользователи не получают доступ к учёту.
+
+Каталог и цены: `nano products.json`. Пока цена `null`, продажа запрещена. Нарезку укажите до первого запуска, сейчас условно настроено 8 кусочков на пирог.
+
+## 3. Проверить вручную
+
+```bash
+bash start.sh
+```
+
+После запуска напишите боту `/start`. В таком режиме Ctrl+C, закрытие SSH-сессии или перезагрузка сервера остановят процесс. Для постоянной работы используйте службу ниже. Не запускайте одновременно бота на компьютере и на сервере с одним токеном.
+
+## 4. Постоянная работа и автозапуск
+
+Если уже начали вести реальные продажи в ручном режиме, сначала остановите бота и перенесите его папку `data` в `/opt/belkiny-cashier-bot/data` при выключенной службе. Установщик не переносит и не заменяет существующую базу автоматически.
+
+Из папки проекта после остановки ручного запуска:
+
+```bash
+sudo bash install-service.sh
+sudo systemctl status belkiny-cashier-bot --no-pager
+sudo journalctl -u belkiny-cashier-bot -n 50 --no-pager
+```
+
+Установщик создаёт отдельного пользователя `belkiny-bot`, копирует программу в `/opt/belkiny-cashier-bot` и включает автозапуск через systemd. Служба продолжает работать после закрытия SSH. Для неё токен укажите в `config.properties`: переменные вашей SSH-сессии служба не наследует.
+
+После установки **рабочие** настройки и каталог находятся в `/opt/belkiny-cashier-bot`, а база — в `/opt/belkiny-cashier-bot/data/cashier.sqlite`. Изменения копии в скачанном репозитории автоматически в работающую службу не попадают.
+
+```bash
+# Изменить настройки доступа или токен:
+sudo nano /opt/belkiny-cashier-bot/config.properties
+sudo systemctl restart belkiny-cashier-bot
+
+# Изменить каталог и цены:
+sudo nano /opt/belkiny-cashier-bot/products.json
+# Затем администратор пишет боту /reload между сменами.
+
+# Остановить / запустить:
+sudo systemctl stop belkiny-cashier-bot
+sudo systemctl start belkiny-cashier-bot
+```
+
+## Обновление программы
+
+Из папки скачанного репозитория:
+
+```bash
+git pull --ff-only
+bash build.sh
+sudo bash install-service.sh
+sudo systemctl status belkiny-cashier-bot --no-pager
+```
+
+Повторная установка обновляет программу, сохраняя установленную базу, настройки и каталог. Копии `products.json` и `config.properties` в `/opt` редактируйте отдельно.
+
+## Резервная копия
+
+Сначала остановите службу, затем сохраните всю папку `data`:
+
+```bash
+sudo systemctl stop belkiny-cashier-bot
+sudo tar -czf "belkiny-data-$(date +%Y%m%d-%H%M%S).tar.gz" -C /opt/belkiny-cashier-bot data
+sudo systemctl start belkiny-cashier-bot
+```
+
+## Проверки
+
+Код Java ранее прошёл сборку на JDK 21 и 44 сценария учёта. Серверные скрипты проверены чтением; запустить Bash в текущей среде Windows не удалось. Сборку через `build.sh`, установку systemd на Linux и соединение с Telegram нужно проверить на вашем сервере с настроенным токеном.
