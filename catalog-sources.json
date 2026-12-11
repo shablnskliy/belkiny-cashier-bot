@@ -1,0 +1,444 @@
+{
+  "source_url": "https://admin-belkinypekarni.yumapos.ru/pricelist/c7b47409-ea47-4373-cdd1-13c1b0945063",
+  "export": "Прайс-Лист Первоуральск_11.12.2026, 23_33_42.xlsx",
+  "date": "2026-12-11",
+  "price_column": "F: Цена",
+  "user_confirmations": [
+    "Сливочник = Сливочный рыбник со шпинатом / Рыбный сливочник",
+    "Судак зубатка = С Судаком",
+    "Пирожок с куриным фаршем = Пирожок с фаршем",
+    "Творог малина: 1200 целый, 300 четверть",
+    "Половина = 2 четверти",
+    "Все десерты, напитки и пирог с капустой исключены"
+  ],
+  "items": [
+    {
+      "id": "french",
+      "whole": {
+        "row": 205,
+        "name": "Мясо по-французски",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 207,
+        "name": "Мясо по-французски 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "cheeseburger",
+      "whole": {
+        "row": 307,
+        "name": "Чизбургер",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1300
+      },
+      "quarter": {
+        "row": 309,
+        "name": "Чизбургер 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 350
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 700
+      }
+    },
+    {
+      "id": "meat_potato",
+      "whole": {
+        "row": 212,
+        "name": "Мясо с картофелем",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 213,
+        "name": "Мясо с картофелем 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "fish_potato",
+      "whole": {
+        "row": 253,
+        "name": "Рыбный с картофелем",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1350
+      },
+      "quarter": {
+        "row": 256,
+        "name": "Рыбный с картошкой 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 350
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 700
+      }
+    },
+    {
+      "id": "fish_spinach",
+      "whole": {
+        "row": 270,
+        "name": "Сливочный рыбник со шпинатом",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1450
+      },
+      "quarter": {
+        "row": 260,
+        "name": "Рыбный сливочник 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 370
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 740
+      }
+    },
+    {
+      "id": "zander",
+      "whole": {
+        "row": 265,
+        "name": "С Судаком",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1450
+      },
+      "quarter": {
+        "source": "missing",
+        "price": null
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": null
+      }
+    },
+    {
+      "id": "pizza",
+      "whole": {
+        "row": 49,
+        "name": "Домашняя пицца",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 51,
+        "name": "Домашняя пицца 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "hawaii",
+      "whole": {
+        "row": 40,
+        "name": "Гавайский",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1350
+      },
+      "quarter": {
+        "row": 42,
+        "name": "Гавайский 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 350
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 700
+      }
+    },
+    {
+      "id": "kurnik",
+      "whole": {
+        "row": 178,
+        "name": "Курник с картофелем",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 180,
+        "name": "Курник с картофелем 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "kurnik_cabbage",
+      "whole": {
+        "row": 172,
+        "name": "Курник с капустой и грибами",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 174,
+        "name": "Курник с капустой и грибами 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "spinach_cheese",
+      "whole": {
+        "row": 319,
+        "name": "Шпинат & Сыр*",
+        "category": "Сытные на заказ (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 317,
+        "name": "Шпинат & Сыр 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "pink_salmon",
+      "whole": {
+        "row": 46,
+        "name": "Горбуша со сливочной брокколи",
+        "category": "Сытные в наличии (1,1кг)",
+        "price": 1500
+      },
+      "quarter": {
+        "row": 47,
+        "name": "Горбуша со сливочной брокколи 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 400
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 800
+      }
+    },
+    {
+      "id": "cherry",
+      "whole": {
+        "row": 32,
+        "name": "Вишнёвый",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 34,
+        "name": "Вишнёвый 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 350
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 700
+      }
+    },
+    {
+      "id": "apple_lingonberry",
+      "whole": {
+        "row": 324,
+        "name": "Яблочный с брусникой",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1100
+      },
+      "quarter": {
+        "row": 327,
+        "name": "Яблочный с брусникой 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "apple_walnut",
+      "whole": {
+        "row": 321,
+        "name": "Яблоко с грецким орехом",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 323,
+        "name": "Яблоко с грецких орехом 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 350
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 700
+      }
+    },
+    {
+      "id": "bird_cherry",
+      "whole": {
+        "row": 304,
+        "name": "Черёмуха",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1100
+      },
+      "quarter": {
+        "row": 305,
+        "name": "Черёмуха 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 260
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 520
+      }
+    },
+    {
+      "id": "strawberry_peach",
+      "whole": {
+        "row": 63,
+        "name": "Клубничный с персиками",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 66,
+        "name": "Клубничный с персиками 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "curd_raspberry",
+      "whole": {
+        "source": "user",
+        "price": 1200
+      },
+      "quarter": {
+        "source": "user",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "curd_berries",
+      "whole": {
+        "row": 287,
+        "name": "Творожный с ягодами",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1300
+      },
+      "quarter": {
+        "row": 289,
+        "name": "Творожный с ягодами 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 350
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 700
+      }
+    },
+    {
+      "id": "lingonberry",
+      "whole": {
+        "row": 28,
+        "name": "Брусничный",
+        "category": "Сладкие в наличии (1,1кг)",
+        "price": 1200
+      },
+      "quarter": {
+        "row": 29,
+        "name": "Брусничный 1/4 (275г)",
+        "category": "Пироги в нарезку",
+        "price": 300
+      },
+      "half": {
+        "rule": "quarter * 2",
+        "price": 600
+      }
+    },
+    {
+      "id": "khachapuri_ham",
+      "source": {
+        "row": 300,
+        "name": "Хачапури сыр ветчина",
+        "category": "Выпечка Первоуральск",
+        "price": 150
+      }
+    },
+    {
+      "id": "sausage_roll",
+      "source": {
+        "row": 284,
+        "name": "Сосиска в тесте",
+        "category": "Выпечка Первоуральск",
+        "price": 80
+      }
+    },
+    {
+      "id": "cabbage_pastry",
+      "source": {
+        "row": 241,
+        "name": "Пирожок с капустой",
+        "category": "Выпечка Первоуральск",
+        "price": 60
+      }
+    },
+    {
+      "id": "liver_pastry",
+      "source": {
+        "row": 243,
+        "name": "Пирожок с печенью",
+        "category": "Выпечка Первоуральск",
+        "price": 70
+      }
+    },
+    {
+      "id": "chicken_pastry",
+      "source": {
+        "row": 244,
+        "name": "Пирожок с фаршем",
+        "category": "Выпечка Первоуральск",
+        "price": 80
+      }
+    },
+    {
+      "id": "curd_berry_puff",
+      "source": {
+        "row": 281,
+        "name": "Слойка с творогом и ягодой",
+        "category": "Сладкая выпечка",
+        "price": 80
+      }
+    }
+  ]
+}

@@ -1,148 +1,478 @@
 [
   {
-    "id": "kurnik",
-    "name": "Курник с картофелем",
-    "kind": "whole",
-    "price": null
-  },
-  {
-    "id": "kurnik_piece",
-    "name": "Курник с картофелем",
-    "kind": "piece",
-    "parent": "kurnik",
-    "pieces": 8,
-    "price": null
-  },
-  {
-    "id": "kurnik_cabbage",
-    "name": "Курник с капустой и грибами",
-    "kind": "whole",
-    "price": null
-  },
-  {
-    "id": "kurnik_cabbage_piece",
-    "name": "Курник с капустой и грибами",
-    "kind": "piece",
-    "parent": "kurnik_cabbage",
-    "pieces": 8,
-    "price": null
-  },
-  {
     "id": "french",
     "name": "Мясо по-французски",
     "kind": "whole",
-    "price": null
+    "price": 1200
   },
   {
-    "id": "french_piece",
+    "id": "french_half",
     "name": "Мясо по-французски",
     "kind": "piece",
     "parent": "french",
-    "pieces": 8,
-    "price": null
+    "pieces": 2,
+    "price": 600
   },
   {
-    "id": "hawaii",
-    "name": "Гавайский",
-    "kind": "whole",
-    "price": null
-  },
-  {
-    "id": "hawaii_piece",
-    "name": "Гавайский",
+    "id": "french_quarter",
+    "name": "Мясо по-французски",
     "kind": "piece",
-    "parent": "hawaii",
-    "pieces": 8,
-    "price": null
-  },
-  {
-    "id": "fish_spinach",
-    "name": "Сливочный рыбник со шпинатом",
-    "kind": "whole",
-    "price": null
-  },
-  {
-    "id": "fish_spinach_piece",
-    "name": "Сливочный рыбник со шпинатом",
-    "kind": "piece",
-    "parent": "fish_spinach",
-    "pieces": 8,
-    "price": null
+    "parent": "french",
+    "pieces": 4,
+    "price": 300
   },
   {
     "id": "cheeseburger",
     "name": "Чизбургер",
     "kind": "whole",
-    "price": null
+    "price": 1300
   },
   {
-    "id": "cheeseburger_piece",
+    "id": "cheeseburger_half",
     "name": "Чизбургер",
     "kind": "piece",
     "parent": "cheeseburger",
-    "pieces": 8,
+    "pieces": 2,
+    "price": 700
+  },
+  {
+    "id": "cheeseburger_quarter",
+    "name": "Чизбургер",
+    "kind": "piece",
+    "parent": "cheeseburger",
+    "pieces": 4,
+    "price": 350
+  },
+  {
+    "id": "meat_potato",
+    "name": "Мясо с картофелем",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "meat_potato_half",
+    "name": "Мясо с картофелем",
+    "kind": "piece",
+    "parent": "meat_potato",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "meat_potato_quarter",
+    "name": "Мясо с картофелем",
+    "kind": "piece",
+    "parent": "meat_potato",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "fish_potato",
+    "name": "Рыбный с картофелем",
+    "kind": "whole",
+    "price": 1350
+  },
+  {
+    "id": "fish_potato_half",
+    "name": "Рыбный с картофелем",
+    "kind": "piece",
+    "parent": "fish_potato",
+    "pieces": 2,
+    "price": 700
+  },
+  {
+    "id": "fish_potato_quarter",
+    "name": "Рыбный с картофелем",
+    "kind": "piece",
+    "parent": "fish_potato",
+    "pieces": 4,
+    "price": 350
+  },
+  {
+    "id": "fish_spinach",
+    "name": "Сливочник",
+    "kind": "whole",
+    "price": 1450
+  },
+  {
+    "id": "fish_spinach_half",
+    "name": "Сливочник",
+    "kind": "piece",
+    "parent": "fish_spinach",
+    "pieces": 2,
+    "price": 740
+  },
+  {
+    "id": "fish_spinach_quarter",
+    "name": "Сливочник",
+    "kind": "piece",
+    "parent": "fish_spinach",
+    "pieces": 4,
+    "price": 370
+  },
+  {
+    "id": "zander",
+    "name": "Судак зубатка",
+    "kind": "whole",
+    "price": 1450
+  },
+  {
+    "id": "zander_half",
+    "name": "Судак зубатка",
+    "kind": "piece",
+    "parent": "zander",
+    "pieces": 2,
+    "price": null
+  },
+  {
+    "id": "zander_quarter",
+    "name": "Судак зубатка",
+    "kind": "piece",
+    "parent": "zander",
+    "pieces": 4,
     "price": null
   },
   {
     "id": "pizza",
     "name": "Домашняя пицца",
     "kind": "whole",
-    "price": null
+    "price": 1200
   },
   {
-    "id": "pizza_piece",
+    "id": "pizza_half",
     "name": "Домашняя пицца",
     "kind": "piece",
     "parent": "pizza",
-    "pieces": 8,
-    "price": null
+    "pieces": 2,
+    "price": 600
   },
   {
-    "id": "fish_potato",
-    "name": "Рыбный с картофелем",
-    "kind": "whole",
-    "price": null
-  },
-  {
-    "id": "fish_potato_piece",
-    "name": "Рыбный с картофелем",
+    "id": "pizza_quarter",
+    "name": "Домашняя пицца",
     "kind": "piece",
-    "parent": "fish_potato",
-    "pieces": 8,
-    "price": null
+    "parent": "pizza",
+    "pieces": 4,
+    "price": 300
   },
   {
-    "id": "lingonberry",
-    "name": "Брусничный",
+    "id": "hawaii",
+    "name": "Гавайский",
     "kind": "whole",
-    "price": null
+    "price": 1350
   },
   {
-    "id": "lingonberry_piece",
-    "name": "Брусничный",
+    "id": "hawaii_half",
+    "name": "Гавайский",
     "kind": "piece",
-    "parent": "lingonberry",
-    "pieces": 8,
-    "price": null
+    "parent": "hawaii",
+    "pieces": 2,
+    "price": 700
+  },
+  {
+    "id": "hawaii_quarter",
+    "name": "Гавайский",
+    "kind": "piece",
+    "parent": "hawaii",
+    "pieces": 4,
+    "price": 350
+  },
+  {
+    "id": "kurnik",
+    "name": "Курник с картофелем",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "kurnik_half",
+    "name": "Курник с картофелем",
+    "kind": "piece",
+    "parent": "kurnik",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "kurnik_quarter",
+    "name": "Курник с картофелем",
+    "kind": "piece",
+    "parent": "kurnik",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "kurnik_cabbage",
+    "name": "Курник с капустой и грибами",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "kurnik_cabbage_half",
+    "name": "Курник с капустой и грибами",
+    "kind": "piece",
+    "parent": "kurnik_cabbage",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "kurnik_cabbage_quarter",
+    "name": "Курник с капустой и грибами",
+    "kind": "piece",
+    "parent": "kurnik_cabbage",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "spinach_cheese",
+    "name": "Шпинат и сыр",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "spinach_cheese_half",
+    "name": "Шпинат и сыр",
+    "kind": "piece",
+    "parent": "spinach_cheese",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "spinach_cheese_quarter",
+    "name": "Шпинат и сыр",
+    "kind": "piece",
+    "parent": "spinach_cheese",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "pink_salmon",
+    "name": "Горбуша со сливочной брокколи",
+    "kind": "whole",
+    "price": 1500
+  },
+  {
+    "id": "pink_salmon_half",
+    "name": "Горбуша со сливочной брокколи",
+    "kind": "piece",
+    "parent": "pink_salmon",
+    "pieces": 2,
+    "price": 800
+  },
+  {
+    "id": "pink_salmon_quarter",
+    "name": "Горбуша со сливочной брокколи",
+    "kind": "piece",
+    "parent": "pink_salmon",
+    "pieces": 4,
+    "price": 400
+  },
+  {
+    "id": "cherry",
+    "name": "Вишня",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "cherry_half",
+    "name": "Вишня",
+    "kind": "piece",
+    "parent": "cherry",
+    "pieces": 2,
+    "price": 700
+  },
+  {
+    "id": "cherry_quarter",
+    "name": "Вишня",
+    "kind": "piece",
+    "parent": "cherry",
+    "pieces": 4,
+    "price": 350
+  },
+  {
+    "id": "apple_lingonberry",
+    "name": "Яблоко с брусникой",
+    "kind": "whole",
+    "price": 1100
+  },
+  {
+    "id": "apple_lingonberry_half",
+    "name": "Яблоко с брусникой",
+    "kind": "piece",
+    "parent": "apple_lingonberry",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "apple_lingonberry_quarter",
+    "name": "Яблоко с брусникой",
+    "kind": "piece",
+    "parent": "apple_lingonberry",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "apple_walnut",
+    "name": "Яблоко с грецким орехом",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "apple_walnut_half",
+    "name": "Яблоко с грецким орехом",
+    "kind": "piece",
+    "parent": "apple_walnut",
+    "pieces": 2,
+    "price": 700
+  },
+  {
+    "id": "apple_walnut_quarter",
+    "name": "Яблоко с грецким орехом",
+    "kind": "piece",
+    "parent": "apple_walnut",
+    "pieces": 4,
+    "price": 350
   },
   {
     "id": "bird_cherry",
     "name": "Черёмуха",
     "kind": "whole",
-    "price": null
+    "price": 1100
   },
   {
-    "id": "bird_cherry_piece",
+    "id": "bird_cherry_half",
     "name": "Черёмуха",
     "kind": "piece",
     "parent": "bird_cherry",
-    "pieces": 8,
-    "price": null
+    "pieces": 2,
+    "price": 520
   },
   {
-    "id": "bun_example",
-    "name": "Булочка (пример — заменить)",
+    "id": "bird_cherry_quarter",
+    "name": "Черёмуха",
+    "kind": "piece",
+    "parent": "bird_cherry",
+    "pieces": 4,
+    "price": 260
+  },
+  {
+    "id": "strawberry_peach",
+    "name": "Клубника с персиком",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "strawberry_peach_half",
+    "name": "Клубника с персиком",
+    "kind": "piece",
+    "parent": "strawberry_peach",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "strawberry_peach_quarter",
+    "name": "Клубника с персиком",
+    "kind": "piece",
+    "parent": "strawberry_peach",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "curd_raspberry",
+    "name": "Творог малина",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "curd_raspberry_half",
+    "name": "Творог малина",
+    "kind": "piece",
+    "parent": "curd_raspberry",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "curd_raspberry_quarter",
+    "name": "Творог малина",
+    "kind": "piece",
+    "parent": "curd_raspberry",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "curd_berries",
+    "name": "Творог ягоды",
+    "kind": "whole",
+    "price": 1300
+  },
+  {
+    "id": "curd_berries_half",
+    "name": "Творог ягоды",
+    "kind": "piece",
+    "parent": "curd_berries",
+    "pieces": 2,
+    "price": 700
+  },
+  {
+    "id": "curd_berries_quarter",
+    "name": "Творог ягоды",
+    "kind": "piece",
+    "parent": "curd_berries",
+    "pieces": 4,
+    "price": 350
+  },
+  {
+    "id": "lingonberry",
+    "name": "Брусника",
+    "kind": "whole",
+    "price": 1200
+  },
+  {
+    "id": "lingonberry_half",
+    "name": "Брусника",
+    "kind": "piece",
+    "parent": "lingonberry",
+    "pieces": 2,
+    "price": 600
+  },
+  {
+    "id": "lingonberry_quarter",
+    "name": "Брусника",
+    "kind": "piece",
+    "parent": "lingonberry",
+    "pieces": 4,
+    "price": 300
+  },
+  {
+    "id": "khachapuri_ham",
+    "name": "Хачапури ветчина и сыр",
     "kind": "small",
-    "price": null
+    "price": 150
+  },
+  {
+    "id": "sausage_roll",
+    "name": "Сосиска в тесте",
+    "kind": "small",
+    "price": 80
+  },
+  {
+    "id": "cabbage_pastry",
+    "name": "Пирожок с капустой",
+    "kind": "small",
+    "price": 60
+  },
+  {
+    "id": "liver_pastry",
+    "name": "Пирожок с печенью",
+    "kind": "small",
+    "price": 70
+  },
+  {
+    "id": "chicken_pastry",
+    "name": "Пирожок с куриным фаршем",
+    "kind": "small",
+    "price": 80
+  },
+  {
+    "id": "curd_berry_puff",
+    "name": "Слойка творог и ягоды",
+    "kind": "small",
+    "price": 80
   }
 ]
