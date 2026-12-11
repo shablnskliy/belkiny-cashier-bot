@@ -86,6 +86,59 @@ public class StoreTest {
       message(bot,3003,"Петя");check(bot.cashierName(3003)==null,"cannot add arbitrary fifth profile");
       callback(bot,3003,"user_daniil");check(bot.cashierName(3003).equals("Даниил"),"fourth named profile works");
     }
+    Path fractions=dir.resolve("fractions.json");Files.writeString(fractions,"""
+      [{"id":"pie","name":"Пирог","kind":"whole","price":1200},
+       {"id":"half","name":"Пирог","kind":"piece","parent":"pie","pieces":2,"price":999},
+       {"id":"quarter","name":"Пирог","kind":"piece","parent":"pie","pieces":4,"price":300}]
+      """);
+    try(var s=new Store(":memory:")){
+      s.tx(()->{s.catalog(fractions);s.open(10,"Настя");s.send(1,"pie",3);s.accept(10,1);return null;});
+      check(Store.n(s.product("half").get("price"))==60000,"half price derived from two quarters at import");
+      check(s.cutTargets("pie").size()==2&&s.cutTargets("half").size()==1&&s.cutTargets("quarter").isEmpty(),"valid fraction cutting choices");
+      bad(s,()->{s.cut(10,"pie",1);return null;});
+      s.tx(()->{s.cut(10,"pie","half",1);s.cut(10,"half","quarter",1);s.cut(10,"pie","quarter",1);return null;});
+      check(s.stock("pie")==1&&s.stock("half")==1&&s.stock("quarter")==6,"mixed half and quarter balances");
+      check(s.stock("pie")*4+s.stock("half")*2+s.stock("quarter")==12,"cut conserves total pie quantity");
+      bad(s,()->{s.cut(10,"quarter","half",1);return null;});bad(s,()->{s.cut(10,"half","pie",1);return null;});
+      s.tx(()->{s.sale(10,"half",1);s.sale(10,"quarter",1);return null;});
+      check(s.scalar("SELECT SUM(-delta*price) FROM moves WHERE kind='sale'")==90000,"fraction sale revenue");
+      s.tx(()->{s.setPrice("quarter",35000);return null;});check(Store.n(s.product("half").get("price"))==70000,"quarter price updates half automatically");
+      check(s.report(1).contains("900.00")&&s.report(1).contains("четверть"),"fraction names and historic prices in report");
+      bad(s,()->{s.setPrice("half",12345);return null;});
+      var bot=new Bot(s,Set.of(),fractions);message(bot,10,"Настя");
+      message(bot,10,"Нарезать пирог");callback(bot,10,"ppie");check(bot.session(10).get("step").equals("cut_target"),"UI asks half or quarter");
+      callback(bot,10,"thalf");message(bot,10,"1");callback(bot,10,"yes");check(s.stock("pie")==0&&s.stock("half")==2,"UI whole to halves");
+      message(bot,10,"Нарезать пирог");callback(bot,10,"phalf");message(bot,10,"1");callback(bot,10,"yes");check(s.stock("half")==1&&s.stock("quarter")==7,"UI half to quarters");
+      s.tx(()->{s.close(10,new LinkedHashMap<>(Map.of("pie",0,"half",1,"quarter",7)),"");return null;});
+      check(s.stock("half")==1&&s.stock("quarter")==7,"fraction actual count closes without adjustments");
+      // Reimport removes a SKU from menus, while preserving all stock and historical transactions.
+      s.tx(()->{s.catalog(catalog);return null;});
+      check(Store.n(s.product("half").get("active"))==0&&s.stock("half")==1,"removed SKU keeps stock");
+      check(s.inventory().stream().anyMatch(p->p.get("id").equals("half")),"removed SKU with stock remains visible");
+      check(!s.report(1).isBlank(),"removed SKU keeps old report");
+      s.tx(()->{s.open(10,"Настя");s.sale(10,"half",1);return null;});
+      check(s.inventory().stream().anyMatch(p->p.get("id").equals("half")),"depleted removed SKU still counted until shift closes");
+      var actual=new LinkedHashMap<String,Object>();for(var p:s.inventory())actual.put(p.get("id").toString(),p.get("qty"));
+      s.tx(()->{s.close(10,actual,"");return null;});
+      check(s.inventory().stream().noneMatch(p->p.get("id").equals("half")),"depleted removed SKU hidden after shift closes");
+    }
+    try(var s=new Store(":memory:")){
+      s.tx(()->{s.catalog(Path.of("products.json"));return null;});
+      check(s.inventory().size()==66,"production catalogue contains exactly 66 SKUs");
+      check(s.scalar("SELECT COUNT(*) FROM products WHERE kind='whole' AND active=1")==20,"twenty production pies");
+      check(s.scalar("SELECT COUNT(*) FROM products WHERE kind='small' AND active=1")==6,"six pastries; no desserts or drinks");
+      check(Store.n(s.product("cheeseburger").get("price"))==130000&&Store.n(s.product("cheeseburger_half").get("price"))==70000&&Store.n(s.product("cheeseburger_quarter").get("price"))==35000,"production selected price column and half rule");
+      check(s.product("zander_half").get("price")==null&&s.product("zander_quarter").get("price")==null,"missing quarter does not create a free sale");
+      check(Store.n(s.product("curd_raspberry").get("price"))==120000&&Store.n(s.product("curd_raspberry_half").get("price"))==60000,"user supplied raspberry prices");
+    }
+    // Migration from the original schema without the active column preserves quantity and rows.
+    Path legacy=dir.resolve("legacy.sqlite");
+    try(var connection=java.sql.DriverManager.getConnection("jdbc:sqlite:"+legacy);var query=connection.createStatement()){
+      query.execute("CREATE TABLE products(id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL,price INTEGER,parent TEXT,pieces INTEGER NOT NULL DEFAULT 0)");
+      query.execute("INSERT INTO products VALUES('legacy','Old pie','whole',10000,NULL,0)");
+      query.execute("CREATE TABLE stock(product TEXT PRIMARY KEY,qty INTEGER NOT NULL)");query.execute("INSERT INTO stock VALUES('legacy',2)");
+    }
+    try(var s=new Store(legacy.toString())){check(s.stock("legacy")==2&&Store.n(s.product("legacy").get("active"))==1,"legacy schema migration preserves inventory");}
     System.out.println("PASS: "+checks+" checks, SQLite and Telegram dialog simulation (no real Telegram connection). Temporary DB: "+db);
   }
 }
