@@ -116,7 +116,7 @@ public class StoreTest {
       check(Store.n(s.product("half").get("active"))==0&&s.stock("half")==1,"removed SKU keeps stock");
       check(s.inventory().stream().anyMatch(p->p.get("id").equals("half")),"removed SKU with stock remains visible");
       check(!s.report(1).isBlank(),"removed SKU keeps old report");
-      s.tx(()->{s.open(10,"Настя");s.sale(10,"half",1);return null;});
+      s.tx(()->{s.open(10,"Настя");s.writeoff(10,"half",1,"Снято с продажи");return null;});
       check(s.inventory().stream().anyMatch(p->p.get("id").equals("half")),"depleted removed SKU still counted until shift closes");
       var actual=new LinkedHashMap<String,Object>();for(var p:s.inventory())actual.put(p.get("id").toString(),p.get("qty"));
       s.tx(()->{s.close(10,actual,"");return null;});
@@ -139,6 +139,53 @@ public class StoreTest {
       query.execute("CREATE TABLE stock(product TEXT PRIMARY KEY,qty INTEGER NOT NULL)");query.execute("INSERT INTO stock VALUES('legacy',2)");
     }
     try(var s=new Store(legacy.toString())){check(s.stock("legacy")==2&&Store.n(s.product("legacy").get("active"))==1,"legacy schema migration preserves inventory");}
+    Path managementDb=dir.resolve("management.sqlite");String createdPie;
+    try(var s=new Store(managementDb.toString())){
+      s.tx(()->{s.catalog(fractions);return null;});var bot=new Bot(s,Set.of(),fractions);message(bot,9001,"Настя");
+      message(bot,9001,"Товары и цены");callback(bot,9001,"edit");message(bot,9001,"Пирог");callback(bot,9001,"phalf");
+      check(bot.session(9001).get("product").equals("quarter"),"editing half redirects to quarter");
+      message(bot,9001,"350");check(Store.n(s.product("quarter").get("price"))==30000,"price changes only after confirmation");
+      callback(bot,9001,"yes");check(Store.n(s.product("quarter").get("price"))==35000&&Store.n(s.product("half").get("price"))==70000,"price editing dialog and derived half");
+      check(s.scalar("SELECT COUNT(*) FROM product_changes WHERE action='price' AND cashier='Настя'")==1,"price audit stores cashier");
+      message(bot,9001,"Товары и цены");callback(bot,9001,"add");callback(bot,9001,"whole");message(bot,9001,"Новый пирог");message(bot,9001,"1400");message(bot,9001,"400");
+      createdPie=bot.session(9001).get("product").toString();check(s.one("SELECT id FROM products WHERE id=?",createdPie)==null,"add does not mutate before confirmation");
+      String addConfirmation=bot.cb(bot.session(9001),"yes");var addUpdate=update(++sequence,9001,null,addConfirmation);bot.handle(addUpdate);bot.handle(addUpdate);bot.handle(update(++sequence,9001,null,addConfirmation));
+      check(s.scalar("SELECT COUNT(*) FROM products WHERE id=? OR parent=?",createdPie,createdPie)==3,"one new pie creates whole half quarter exactly once");
+      check(Store.n(s.product(createdPie+"_half").get("price"))==80000&&s.stock(createdPie)==0,"new pie derived price and zero stock");
+      check(s.scalar("SELECT COUNT(*) FROM product_changes WHERE action='add'")==1,"add audit exactly once");
+      message(bot,9001,"Товары и цены");callback(bot,9001,"add");callback(bot,9001,"small");message(bot,9001,"Новая булочка");message(bot,9001,"95,50");String bun=bot.session(9001).get("product").toString();callback(bot,9001,"yes");
+      check(s.product(bun).get("kind").equals("small")&&Store.n(s.product(bun).get("price"))==9550,"new pastry price and type");
+      message(bot,9001,"Товары и цены");callback(bot,9001,"add");callback(bot,9001,"small");message(bot,9001,"  НОВАЯ   БУЛОЧКА  ");check(bot.session(9001).get("step").equals("add_name"),"duplicate normalized name rejected");
+      message(bot,9001,"Отмена");message(bot,9001,"Товары и цены");callback(bot,9001,"add");callback(bot,9001,"whole");message(bot,9001,"Только целый");message(bot,9001,"1500");message(bot,9001,"-");String wholeOnly=bot.session(9001).get("product").toString();callback(bot,9001,"yes");
+      check(s.product(wholeOnly+"_quarter").get("price")==null,"optional portions without price remain blocked");
+      s.tx(()->{s.open(9001,"Настя");s.send(9001,createdPie,2);s.accept(9001,1);s.sale(9001,createdPie,1);return null;});
+      message(bot,9001,"Товары и цены");callback(bot,9001,"archive");message(bot,9001,"Новый пирог");callback(bot,9001,"p"+createdPie);
+      check(Store.n(s.product(createdPie).get("active"))==1,"delete waits for confirmation");
+      callback(bot,9001,"yes");check(s.scalar("SELECT COUNT(*) FROM products WHERE (id=? OR parent=?) AND active=1",createdPie,createdPie)==0,"archive removes whole family");
+      check(s.stock(createdPie)==1&&s.report(1).contains("1400.00"),"archive preserves stock and historic revenue");
+      bad(s,()->{s.sale(9001,createdPie,1);return null;});bad(s,()->{s.send(9001,createdPie,1);return null;});
+      message(bot,9001,"Продать");var choices=bot.products(bot.session(9001));check(choices.buttons().stream().flatMap(List::stream).noneMatch(b->b.get("callback_data").endsWith(":p"+createdPie)),"archived product absent from sales choices");
+      message(bot,9001,"Списать");callback(bot,9001,"p"+createdPie);message(bot,9001,"1");message(bot,9001,"Снято с ассортимента");callback(bot,9001,"yes");check(s.stock(createdPie)==0,"archived stock can be written off");
+      message(bot,9001,"Закрыть смену");
+      bad(s,()->{s.addProduct(9002,"another","Ещё один","small",10000,null);return null;});
+      bad(s,()->{s.archiveProduct(9002,bun);return null;});
+      s.tx(()->{s.changePrice(9002,bun,10000);return null;});check(Store.n(s.product(bun).get("price"))==10000,"price may change during count; quantities unaffected");
+      message(bot,9001,"Отмена");s.tx(()->{s.send(9001,bun,1);return null;});bad(s,()->{s.archiveProduct(9001,bun);return null;});
+      check(Store.n(s.product(bun).get("active"))==1,"pending receipt prevents deletion");
+      var restricted=new Bot(s,Set.of(1L),fractions);message(restricted,9001,"Товары и цены");check(!restricted.session(9001).getOrDefault("step","").equals("manage"),"optional owner restriction applies to management");
+    }
+    try(var s=new Store(managementDb.toString())){
+      check(s.one("SELECT id FROM products WHERE id=?",createdPie)!=null&&Store.n(s.product(createdPie).get("active"))==0,"added and deleted products persist across restart");
+      check(Store.n(s.product("quarter").get("price"))==35000,"edited price persists across restart");
+      check(s.scalar("SELECT COUNT(*) FROM product_changes WHERE action='archive'")==1,"archive audit persists exactly once");
+    }
+    try(var s=new Store(":memory:")){
+      s.tx(()->{s.catalog(fractions);s.setPrice("quarter",35000);return null;});var bot=new Bot(s,Set.of(),fractions);message(bot,9101,"Влада");
+      message(bot,9101,"/reload");check(Store.n(s.product("quarter").get("price"))==35000,"file import does not silently erase manual prices");
+      message(bot,9101,"Отмена");check(Store.n(s.product("quarter").get("price"))==35000,"cancelling import preserves edits");
+      message(bot,9101,"/reload");callback(bot,9101,"yes");check(Store.n(s.product("quarter").get("price"))==30000,"explicit confirmed import replaces prices");
+      check(s.scalar("SELECT COUNT(*) FROM product_changes WHERE action='import'")==1,"confirmed import is audited");
+    }
     System.out.println("PASS: "+checks+" checks, SQLite and Telegram dialog simulation (no real Telegram connection). Temporary DB: "+db);
   }
 }
